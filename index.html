@@ -1,0 +1,997 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DriveFinance - Controle Financeiro para Motoristas</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            font-family: 'Inter', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+            min-height: 100vh;
+        }
+        
+        .glass-effect {
+            background: rgba(30, 41, 59, 0.7);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .card-hover {
+            transition: all 0.3s ease;
+        }
+        
+        .card-hover:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+        }
+        
+        .gradient-text {
+            background: linear-gradient(135deg, #10b981 0%, #34d399 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        .gradient-bg {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+        }
+        
+        .slide-in {
+            animation: slideIn 0.3s ease-out;
+        }
+        
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .pulse-ring {
+            position: relative;
+        }
+        
+        .pulse-ring::before {
+            content: '';
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            transform: translate(-50%, -50%);
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            border: 2px solid #10b981;
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+            100% { transform: translate(-50%, -50%) scale(1.5); opacity: 0; }
+        }
+        
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 6px;
+        }
+        
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: #1e293b;
+        }
+        
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #475569;
+            border-radius: 3px;
+        }
+        
+        .category-icon {
+            width: 40px;
+            height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 10px;
+            font-size: 1.2rem;
+        }
+        
+        .tab-active {
+            color: #10b981;
+            border-bottom: 2px solid #10b981;
+        }
+        
+        .floating-btn {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            border: none;
+            color: white;
+            font-size: 24px;
+            cursor: pointer;
+            box-shadow: 0 4px 20px rgba(16, 185, 129, 0.4);
+            transition: all 0.3s ease;
+            z-index: 50;
+        }
+        
+        .floating-btn:hover {
+            transform: scale(1.1) rotate(90deg);
+        }
+        
+        .input-field {
+            background: rgba(15, 23, 42, 0.6);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            color: white;
+            transition: all 0.3s ease;
+        }
+        
+        .input-field:focus {
+            outline: none;
+            border-color: #10b981;
+            box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.1);
+        }
+        
+        .transaction-item {
+            transition: all 0.3s ease;
+            border-left: 3px solid transparent;
+        }
+        
+        .transaction-item:hover {
+            background: rgba(255, 255, 255, 0.05);
+            border-left-color: #10b981;
+        }
+        
+        .delete-btn {
+            opacity: 0;
+            transition: opacity 0.2s ease;
+        }
+        
+        .transaction-item:hover .delete-btn {
+            opacity: 1;
+        }
+
+        /* Date Picker Custom Styles */
+        .date-input-wrapper {
+            position: relative;
+            cursor: pointer;
+        }
+        
+        .date-picker-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.8);
+            backdrop-filter: blur(5px);
+            z-index: 100;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        
+        .date-picker-content {
+            background: #1e293b;
+            border-radius: 20px;
+            width: 100%;
+            max-width: 360px;
+            overflow: hidden;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .date-picker-header {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            padding: 20px;
+            text-align: center;
+            color: white;
+        }
+        
+        .date-picker-header .ano {
+            font-size: 18px;
+            opacity: 0.9;
+            margin-bottom: 5px;
+        }
+        
+        .date-picker-header .data-completa {
+            font-size: 32px;
+            font-weight: 700;
+        }
+        
+        .date-picker-body {
+            padding: 20px;
+        }
+        
+        .date-picker-nav {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        
+        .date-picker-nav button {
+            background: none;
+            border: none;
+            color: #94a3b8;
+            font-size: 20px;
+            cursor: pointer;
+            padding: 10px;
+            border-radius: 50%;
+            transition: all 0.2s;
+        }
+        
+        .date-picker-nav button:hover {
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+        }
+        
+        .date-picker-nav .mes-ano {
+            color: white;
+            font-weight: 600;
+            font-size: 16px;
+            text-transform: capitalize;
+        }
+        
+        .date-picker-dias-semana {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 5px;
+            margin-bottom: 10px;
+            text-align: center;
+        }
+        
+        .date-picker-dias-semana div {
+            color: #64748b;
+            font-size: 12px;
+            font-weight: 600;
+            padding: 10px 0;
+        }
+        
+        .date-picker-dias {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 5px;
+        }
+        
+        .date-picker-dia {
+            aspect-ratio: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 14px;
+            color: #e2e8f0;
+            transition: all 0.2s;
+            border: none;
+            background: none;
+        }
+        
+        .date-picker-dia:hover:not(:disabled) {
+            background: rgba(16, 185, 129, 0.2);
+        }
+        
+        .date-picker-dia.selecionado {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            color: white;
+            font-weight: 600;
+        }
+        
+        .date-picker-dia.hoje {
+            border: 2px solid #10b981;
+        }
+        
+        .date-picker-dia.outro-mes {
+            color: #475569;
+        }
+        
+        .date-picker-dia:disabled {
+            color: #334155;
+            cursor: not-allowed;
+        }
+        
+        .date-picker-footer {
+            display: flex;
+            justify-content: space-between;
+            padding: 15px 20px;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .date-picker-footer button {
+            background: none;
+            border: none;
+            color: #10b981;
+            font-weight: 600;
+            font-size: 14px;
+            cursor: pointer;
+            padding: 10px 20px;
+            border-radius: 8px;
+            transition: all 0.2s;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        
+        .date-picker-footer button:hover {
+            background: rgba(16, 185, 129, 0.1);
+        }
+        
+        .date-picker-footer .btn-cancelar {
+            color: #94a3b8;
+        }
+        
+        .date-picker-footer .btn-confirmar {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            color: white;
+        }
+        
+        .date-picker-footer .btn-confirmar:hover {
+            opacity: 0.9;
+        }
+        
+        .date-display {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            cursor: pointer;
+        }
+        
+        .date-display i {
+            color: #64748b;
+        }
+    </style>
+</head>
+<body class="text-gray-100 pb-20">
+
+    <!-- Header -->
+    <header class="glass-effect sticky top-0 z-40 px-4 py-4 mb-6">
+        <div class="max-w-6xl mx-auto flex justify-between items-center">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 gradient-bg rounded-xl flex items-center justify-center">
+                    <i class="fas fa-car text-white text-lg"></i>
+                </div>
+                <div>
+                    <h1 class="text-xl font-bold gradient-text">DriveFinance</h1>
+                    <p class="text-xs text-gray-400">Controle de Motorista</p>
+                </div>
+            </div>
+            <button onclick="limparDados()" class="text-gray-400 hover:text-red-400 transition-colors text-sm">
+                <i class="fas fa-trash-alt mr-1"></i> Limpar
+            </button>
+        </div>
+    </header>
+
+    <main class="max-w-6xl mx-auto px-4 space-y-6">
+
+        <!-- Resumo Cards -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div class="glass-effect rounded-2xl p-5 card-hover border-l-4 border-emerald-500">
+                <div class="flex justify-between items-start mb-2">
+                    <div>
+                        <p class="text-gray-400 text-sm">Total Ganhos</p>
+                        <h3 class="text-2xl font-bold text-emerald-400 mt-1" id="totalGanhos">R$ 0,00</h3>
+                    </div>
+                    <div class="w-10 h-10 rounded-full bg-emerald-500/20 flex items-center justify-center">
+                        <i class="fas fa-arrow-up text-emerald-400"></i>
+                    </div>
+                </div>
+                <p class="text-xs text-gray-500 mt-2">Este mês</p>
+            </div>
+
+            <div class="glass-effect rounded-2xl p-5 card-hover border-l-4 border-red-500">
+                <div class="flex justify-between items-start mb-2">
+                    <div>
+                        <p class="text-gray-400 text-sm">Total Gastos</p>
+                        <h3 class="text-2xl font-bold text-red-400 mt-1" id="totalGastos">R$ 0,00</h3>
+                    </div>
+                    <div class="w-10 h-10 rounded-full bg-red-500/20 flex items-center justify-center">
+                        <i class="fas fa-arrow-down text-red-400"></i>
+                    </div>
+                </div>
+                <p class="text-xs text-gray-500 mt-2">Este mês</p>
+            </div>
+
+            <div class="glass-effect rounded-2xl p-5 card-hover border-l-4 border-blue-500">
+                <div class="flex justify-between items-start mb-2">
+                    <div>
+                        <p class="text-gray-400 text-sm">Saldo Líquido</p>
+                        <h3 class="text-2xl font-bold text-blue-400 mt-1" id="saldoLiquido">R$ 0,00</h3>
+                    </div>
+                    <div class="w-10 h-10 rounded-full bg-blue-500/20 flex items-center justify-center">
+                        <i class="fas fa-wallet text-blue-400"></i>
+                    </div>
+                </div>
+                <p class="text-xs text-gray-500 mt-2" id="percentualLucro">0% de lucro</p>
+            </div>
+        </div>
+
+        <!-- Gráficos -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div class="glass-effect rounded-2xl p-6">
+                <h3 class="text-lg font-semibold mb-4 flex items-center gap-2">
+                    <i class="fas fa-chart-pie text-emerald-400"></i>
+                    Distribuição de Gastos
+                </h3>
+                <div class="relative h-64">
+                    <canvas id="despesasChart"></canvas>
+                </div>
+            </div>
+
+            <div class="glass-effect rounded-2xl p-6">
+                <h3 class="text-lg font-semibold mb-4 flex items-center gap-2">
+                    <i class="fas fa-chart-line text-blue-400"></i>
+                    Ganhos vs Gastos
+                </h3>
+                <div class="relative h-64">
+                    <canvas id="evolucaoChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Abas -->
+        <div class="glass-effect rounded-2xl p-1 flex space-x-1 mb-4">
+            <button onclick="mudarAba('todas')" id="aba-todas" class="flex-1 py-3 px-4 rounded-xl text-sm font-medium transition-all tab-active">Todas</button>
+            <button onclick="mudarAba('ganhos')" id="aba-ganhos" class="flex-1 py-3 px-4 rounded-xl text-sm font-medium transition-all text-gray-400 hover:text-white">Ganhos</button>
+            <button onclick="mudarAba('gastos')" id="aba-gastos" class="flex-1 py-3 px-4 rounded-xl text-sm font-medium transition-all text-gray-400 hover:text-white">Gastos</button>
+        </div>
+
+        <!-- Lista -->
+        <div class="glass-effect rounded-2xl p-6">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-lg font-semibold">Transações Recentes</h3>
+                <span class="text-sm text-gray-400" id="contadorTransacoes">0 registros</span>
+            </div>
+            <div id="listaTransacoes" class="space-y-3 max-h-96 overflow-y-auto custom-scrollbar pr-2"></div>
+            <div id="semTransacoes" class="text-center py-12 text-gray-500 hidden">
+                <i class="fas fa-inbox text-4xl mb-3 opacity-50"></i>
+                <p>Nenhuma transação registrada</p>
+                <p class="text-sm mt-1">Clique no botão + para adicionar</p>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Botão Flutuante -->
+    <button onclick="abrirModal()" class="floating-btn pulse-ring">
+        <i class="fas fa-plus"></i>
+    </button>
+
+    <!-- Modal Transação -->
+    <div id="modal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="glass-effect rounded-2xl w-full max-w-md slide-in border border-gray-700">
+            <div class="p-6 border-b border-gray-700 flex justify-between items-center">
+                <h2 class="text-xl font-bold">Nova Transação</h2>
+                <button onclick="fecharModal()" class="text-gray-400 hover:text-white transition-colors">
+                    <i class="fas fa-times text-xl"></i>
+                </button>
+            </div>
+            
+            <form id="formTransacao" class="p-6 space-y-4">
+                <!-- Tipo -->
+                <div class="grid grid-cols-2 gap-3">
+                    <label class="cursor-pointer">
+                        <input type="radio" name="tipo" value="ganho" class="hidden peer" checked onchange="atualizarCategorias()">
+                        <div class="p-4 rounded-xl border-2 border-gray-600 peer-checked:border-emerald-500 peer-checked:bg-emerald-500/10 text-center transition-all">
+                            <i class="fas fa-arrow-up text-emerald-400 mb-1 block"></i>
+                            <span class="text-sm font-medium">Ganho</span>
+                        </div>
+                    </label>
+                    <label class="cursor-pointer">
+                        <input type="radio" name="tipo" value="gasto" class="hidden peer" onchange="atualizarCategorias()">
+                        <div class="p-4 rounded-xl border-2 border-gray-600 peer-checked:border-red-500 peer-checked:bg-red-500/10 text-center transition-all">
+                            <i class="fas fa-arrow-down text-red-400 mb-1 block"></i>
+                            <span class="text-sm font-medium">Gasto</span>
+                        </div>
+                    </label>
+                </div>
+
+                <!-- Valor -->
+                <div>
+                    <label class="block text-sm text-gray-400 mb-2">Valor (R$)</label>
+                    <input type="number" id="valor" step="0.01" required
+                        class="w-full p-4 rounded-xl input-field text-lg font-semibold"
+                        placeholder="0,00">
+                </div>
+
+                <!-- Categoria -->
+                <div>
+                    <label class="block text-sm text-gray-400 mb-2">Categoria</label>
+                    <select id="categoria" required class="w-full p-4 rounded-xl input-field cursor-pointer"></select>
+                </div>
+
+                <!-- Descrição -->
+                <div>
+                    <label class="block text-sm text-gray-400 mb-2">Descrição (opcional)</label>
+                    <input type="text" id="descricao" class="w-full p-4 rounded-xl input-field" placeholder="Ex: Corrida para o aeroporto">
+                </div>
+
+                <!-- Data Customizada -->
+                <div>
+                    <label class="block text-sm text-gray-400 mb-2">Data</label>
+                    <div class="date-input-wrapper">
+                        <div onclick="abrirDatePicker()" class="w-full p-4 rounded-xl input-field date-display">
+                            <span id="dataDisplay" class="text-lg">Selecione a data</span>
+                            <i class="fas fa-calendar-alt"></i>
+                        </div>
+                        <input type="hidden" id="data" required>
+                    </div>
+                </div>
+
+                <button type="submit" class="w-full py-4 rounded-xl gradient-bg text-white font-semibold text-lg hover:opacity-90 transition-opacity mt-4">
+                    Salvar Transação
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Date Picker Custom Modal -->
+    <div id="datePickerModal" class="date-picker-modal">
+        <div class="date-picker-content slide-in">
+            <div class="date-picker-header">
+                <div class="ano" id="dpAno">2024</div>
+                <div class="data-completa" id="dpDataCompleta">Seg, 15 Jan</div>
+            </div>
+            <div class="date-picker-body">
+                <div class="date-picker-nav">
+                    <button onclick="mudarMes(-1)"><i class="fas fa-chevron-left"></i></button>
+                    <div class="mes-ano" id="dpMesAno">Janeiro 2024</div>
+                    <button onclick="mudarMes(1)"><i class="fas fa-chevron-right"></i></button>
+                </div>
+                <div class="date-picker-dias-semana">
+                    <div>Dom</div>
+                    <div>Seg</div>
+                    <div>Ter</div>
+                    <div>Qua</div>
+                    <div>Qui</div>
+                    <div>Sex</div>
+                    <div>Sáb</div>
+                </div>
+                <div class="date-picker-dias" id="dpDias"></div>
+            </div>
+            <div class="date-picker-footer">
+                <button class="btn-cancelar" onclick="fecharDatePicker()">Cancelar</button>
+                <button onclick="hojeDatePicker()">Hoje</button>
+                <button class="btn-confirmar" onclick="confirmarDatePicker()">OK</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Dados e Configurações
+        let transacoes = JSON.parse(localStorage.getItem('driveFinance_transacoes')) || [];
+        let abaAtual = 'todas';
+        let chartDespesas = null;
+        let chartEvolucao = null;
+
+        // Date Picker State
+        let dpDataSelecionada = new Date();
+        let dpDataVisualizacao = new Date();
+        let dpDataTemp = new Date();
+
+        const meses = [
+            'Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho',
+            'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'
+        ];
+
+        const diasSemana = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
+
+        const categorias = {
+            ganho: [
+                { id: 'uber', nome: 'Uber', icone: 'fa-car', cor: 'bg-black' },
+                { id: 'ninenine', nome: '99 Pop', icone: 'fa-taxi', cor: 'bg-red-600' },
+                { id: 'outros_ganhos', nome: 'Outros Ganhos', icone: 'fa-coins', cor: 'bg-yellow-600' }
+            ],
+            gasto: [
+                { id: 'gasolina', nome: 'Gasolina/Álcool', icone: 'fa-gas-pump', cor: 'bg-orange-500' },
+                { id: 'alimentacao', nome: 'Alimentação', icone: 'fa-utensils', cor: 'bg-green-500' },
+                { id: 'manutencao', nome: 'Manutenção', icone: 'fa-wrench', cor: 'bg-blue-500' },
+                { id: 'aluguel', nome: 'Aluguel/Financiamento', icone: 'fa-home', cor: 'bg-purple-500' },
+                { id: 'seguro', nome: 'Seguro', icone: 'fa-shield-alt', cor: 'bg-indigo-500' },
+                { id: 'estacionamento', nome: 'Estacionamento', icone: 'fa-parking', cor: 'bg-cyan-500' },
+                { id: 'pedagio', nome: 'Pedágio', icone: 'fa-road', cor: 'bg-gray-500' },
+                { id: 'outros_gastos', nome: 'Outros Gastos', icone: 'fa-ellipsis-h', cor: 'bg-pink-500' }
+            ]
+        };
+
+        // Inicialização
+        document.addEventListener('DOMContentLoaded', () => {
+            // Definir data de hoje
+            dpDataSelecionada = new Date();
+            atualizarInputData();
+            atualizarCategorias();
+            atualizarInterface();
+        });
+
+        // DATE PICKER FUNCTIONS
+        function abrirDatePicker() {
+            dpDataTemp = new Date(dpDataSelecionada);
+            dpDataVisualizacao = new Date(dpDataSelecionada);
+            renderizarDatePicker();
+            document.getElementById('datePickerModal').style.display = 'flex';
+        }
+
+        function fecharDatePicker() {
+            document.getElementById('datePickerModal').style.display = 'none';
+        }
+
+        function mudarMes(delta) {
+            dpDataVisualizacao.setMonth(dpDataVisualizacao.getMonth() + delta);
+            renderizarDatePicker();
+        }
+
+        function selecionarDia(dia) {
+            dpDataTemp.setFullYear(dpDataVisualizacao.getFullYear());
+            dpDataTemp.setMonth(dpDataVisualizacao.getMonth());
+            dpDataTemp.setDate(dia);
+            renderizarDatePicker();
+        }
+
+        function hojeDatePicker() {
+            dpDataTemp = new Date();
+            dpDataVisualizacao = new Date();
+            renderizarDatePicker();
+        }
+
+        function confirmarDatePicker() {
+            dpDataSelecionada = new Date(dpDataTemp);
+            atualizarInputData();
+            fecharDatePicker();
+        }
+
+        function atualizarInputData() {
+            const dia = String(dpDataSelecionada.getDate()).padStart(2, '0');
+            const mes = String(dpDataSelecionada.getMonth() + 1).padStart(2, '0');
+            const ano = dpDataSelecionada.getFullYear();
+            
+            // Formato DD/MM/AAAA para exibição
+            document.getElementById('dataDisplay').textContent = `${dia}/${mes}/${ano}`;
+            // Formato YYYY-MM-DD para o input hidden (padrão ISO)
+            document.getElementById('data').value = `${ano}-${mes}-${dia}`;
+        }
+
+        function renderizarDatePicker() {
+            const ano = dpDataVisualizacao.getFullYear();
+            const mes = dpDataVisualizacao.getMonth();
+            
+            // Atualizar header
+            document.getElementById('dpAno').textContent = ano;
+            document.getElementById('dpMesAno').textContent = `${meses[mes]} ${ano}`;
+            
+            const diaSemana = diasSemana[dpDataTemp.getDay()];
+            const dia = dpDataTemp.getDate();
+            const mesAbrev = meses[dpDataTemp.getMonth()].substring(0, 3);
+            document.getElementById('dpDataCompleta').textContent = `${diaSemana}, ${dia} ${mesAbrev}`;
+            
+            // Renderizar dias
+            const primeiroDia = new Date(ano, mes, 1);
+            const ultimoDia = new Date(ano, mes + 1, 0);
+            const diasNoMes = ultimoDia.getDate();
+            const inicioSemana = primeiroDia.getDay();
+            
+            const hoje = new Date();
+            const container = document.getElementById('dpDias');
+            container.innerHTML = '';
+            
+            // Dias vazios antes do início do mês
+            for (let i = 0; i < inicioSemana; i++) {
+                const vazio = document.createElement('div');
+                container.appendChild(vazio);
+            }
+            
+            // Dias do mês
+            for (let dia = 1; dia <= diasNoMes; dia++) {
+                const btn = document.createElement('button');
+                btn.className = 'date-picker-dia';
+                btn.textContent = dia;
+                
+                // Verificar se é o dia selecionado
+                if (dpDataTemp.getDate() === dia && 
+                    dpDataTemp.getMonth() === mes && 
+                    dpDataTemp.getFullYear() === ano) {
+                    btn.classList.add('selecionado');
+                }
+                
+                // Verificar se é hoje
+                if (hoje.getDate() === dia && 
+                    hoje.getMonth() === mes && 
+                    hoje.getFullYear() === ano) {
+                    btn.classList.add('hoje');
+                }
+                
+                btn.onclick = () => selecionarDia(dia);
+                container.appendChild(btn);
+            }
+        }
+
+        // Resto do código do app...
+        function atualizarCategorias() {
+            const tipo = document.querySelector('input[name="tipo"]:checked').value;
+            const select = document.getElementById('categoria');
+            select.innerHTML = '';
+            
+            categorias[tipo].forEach(cat => {
+                const option = document.createElement('option');
+                option.value = cat.id;
+                option.textContent = cat.nome;
+                select.appendChild(option);
+            });
+        }
+
+        function abrirModal() {
+            document.getElementById('modal').classList.remove('hidden');
+            document.getElementById('valor').focus();
+        }
+
+        function fecharModal() {
+            document.getElementById('modal').classList.add('hidden');
+            document.getElementById('formTransacao').reset();
+            dpDataSelecionada = new Date();
+            atualizarInputData();
+            atualizarCategorias();
+        }
+
+        document.getElementById('modal').addEventListener('click', (e) => {
+            if (e.target === document.getElementById('modal')) fecharModal();
+        });
+
+        document.getElementById('formTransacao').addEventListener('submit', (e) => {
+            e.preventDefault();
+            
+            const tipo = document.querySelector('input[name="tipo"]:checked').value;
+            const valor = parseFloat(document.getElementById('valor').value);
+            const categoriaId = document.getElementById('categoria').value;
+            const descricao = document.getElementById('descricao').value;
+            const data = document.getElementById('data').value; // YYYY-MM-DD
+
+            const categoriaInfo = categorias[tipo].find(c => c.id === categoriaId);
+
+            const transacao = {
+                id: Date.now(),
+                tipo,
+                valor,
+                categoria: categoriaId,
+                categoriaNome: categoriaInfo.nome,
+                categoriaIcone: categoriaInfo.icone,
+                categoriaCor: categoriaInfo.cor,
+                descricao: descricao || categoriaInfo.nome,
+                data,
+                dataFormatada: formatarData(data)
+            };
+
+            transacoes.unshift(transacao);
+            salvarDados();
+            atualizarInterface();
+            fecharModal();
+            mostrarNotificacao('Transação adicionada com sucesso!', 'success');
+        });
+
+        function salvarDados() {
+            localStorage.setItem('driveFinance_transacoes', JSON.stringify(transacoes));
+        }
+
+        function limparDados() {
+            if (confirm('Tem certeza que deseja apagar todas as transações?')) {
+                transacoes = [];
+                salvarDados();
+                atualizarInterface();
+                mostrarNotificacao('Dados limpos com sucesso!', 'info');
+            }
+        }
+
+        function deletarTransacao(id) {
+            if (confirm('Deseja remover esta transação?')) {
+                transacoes = transacoes.filter(t => t.id !== id);
+                salvarDados();
+                atualizarInterface();
+                mostrarNotificacao('Transação removida!', 'info');
+            }
+        }
+
+        function mudarAba(aba) {
+            abaAtual = aba;
+            ['todas', 'ganhos', 'gastos'].forEach(a => {
+                const btn = document.getElementById(`aba-${a}`);
+                if (a === aba) {
+                    btn.classList.add('tab-active');
+                    btn.classList.remove('text-gray-400');
+                } else {
+                    btn.classList.remove('tab-active');
+                    btn.classList.add('text-gray-400');
+                }
+            });
+            renderizarLista();
+        }
+
+        function atualizarInterface() {
+            calcularTotais();
+            renderizarLista();
+            atualizarGraficos();
+        }
+
+        function calcularTotais() {
+            const ganhos = transacoes.filter(t => t.tipo === 'ganho').reduce((acc, t) => acc + t.valor, 0);
+            const gastos = transacoes.filter(t => t.tipo === 'gasto').reduce((acc, t) => acc + t.valor, 0);
+            const saldo = ganhos - gastos;
+            const percentual = ganhos > 0 ? ((saldo / ganhos) * 100).toFixed(1) : 0;
+
+            document.getElementById('totalGanhos').textContent = formatarMoeda(ganhos);
+            document.getElementById('totalGastos').textContent = formatarMoeda(gastos);
+            document.getElementById('saldoLiquido').textContent = formatarMoeda(saldo);
+            document.getElementById('percentualLucro').textContent = `${percentual}% de lucro`;
+            
+            const saldoEl = document.getElementById('saldoLiquido');
+            saldoEl.className = saldo >= 0 ? 'text-2xl font-bold text-emerald-400 mt-1' : 'text-2xl font-bold text-red-400 mt-1';
+        }
+
+        function renderizarLista() {
+            const container = document.getElementById('listaTransacoes');
+            const semTransacoes = document.getElementById('semTransacoes');
+            const contador = document.getElementById('contadorTransacoes');
+            
+            let filtradas = transacoes;
+            if (abaAtual === 'ganhos') filtradas = transacoes.filter(t => t.tipo === 'ganho');
+            if (abaAtual === 'gastos') filtradas = transacoes.filter(t => t.tipo === 'gasto');
+            
+            filtradas.sort((a, b) => new Date(b.data) - new Date(a.data));
+            
+            contador.textContent = `${filtradas.length} registro${filtradas.length !== 1 ? 's' : ''}`;
+            
+            if (filtradas.length === 0) {
+                container.innerHTML = '';
+                semTransacoes.classList.remove('hidden');
+                return;
+            }
+            
+            semTransacoes.classList.add('hidden');
+            container.innerHTML = filtradas.map(t => `
+                <div class="transaction-item glass-effect rounded-xl p-4 flex items-center justify-between group">
+                    <div class="flex items-center gap-4">
+                        <div class="category-icon ${t.categoriaCor} bg-opacity-20 text-white">
+                            <i class="fas ${t.categoriaIcone}"></i>
+                        </div>
+                        <div>
+                            <h4 class="font-semibold text-white">${t.descricao}</h4>
+                            <p class="text-sm text-gray-400">${t.categoriaNome} • ${formatarData(t.data)}</p>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-4">
+                        <span class="text-lg font-bold ${t.tipo === 'ganho' ? 'text-emerald-400' : 'text-red-400'}">
+                            ${t.tipo === 'ganho' ? '+' : '-'} ${formatarMoeda(t.valor)}
+                        </span>
+                        <button onclick="deletarTransacao(${t.id})" class="delete-btn text-gray-500 hover:text-red-400 transition-colors p-2">
+                            <i class="fas fa-trash-alt"></i>
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function atualizarGraficos() {
+            atualizarGraficoDespesas();
+            atualizarGraficoEvolucao();
+        }
+
+        function atualizarGraficoDespesas() {
+            const ctx = document.getElementById('despesasChart').getContext('2d');
+            const gastosPorCategoria = {};
+            
+            transacoes.filter(t => t.tipo === 'gasto').forEach(t => {
+                if (!gastosPorCategoria[t.categoriaNome]) gastosPorCategoria[t.categoriaNome] = 0;
+                gastosPorCategoria[t.categoriaNome] += t.valor;
+            });
+            
+            const labels = Object.keys(gastosPorCategoria);
+            const data = Object.values(gastosPorCategoria);
+            
+            if (chartDespesas) chartDespesas.destroy();
+            
+            if (labels.length === 0) {
+                chartDespesas = new Chart(ctx, {
+                    type: 'doughnut',
+                    data: { labels: ['Sem dados'], datasets: [{ data: [1], backgroundColor: ['#334155'], borderWidth: 0 }] },
+                    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+                });
+                return;
+            }
+            
+            const cores = ['#ef4444', '#f97316', '#eab308', '#22c55e', '#3b82f6', '#a855f7', '#06b6d4', '#ec4899'];
+            
+            chartDespesas = new Chart(ctx, {
+                type: 'doughnut',
+                data: { labels, datasets: [{ data, backgroundColor: cores.slice(0, labels.length), borderWidth: 0, hoverOffset: 10 }] },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { position: 'right', labels: { color: '#94a3b8', font: { size: 11 }, boxWidth: 12 } } }
+                }
+            });
+        }
+
+        function atualizarGraficoEvolucao() {
+            const ctx = document.getElementById('evolucaoChart').getContext('2d');
+            const dadosPorData = {};
+            
+            transacoes.forEach(t => {
+                const dataFormatada = formatarData(t.data);
+                if (!dadosPorData[dataFormatada]) dadosPorData[dataFormatada] = { ganhos: 0, gastos: 0, dataOriginal: t.data };
+                if (t.tipo === 'ganho') dadosPorData[dataFormatada].ganhos += t.valor;
+                else dadosPorData[dataFormatada].gastos += t.valor;
+            });
+            
+            const entradasOrdenadas = Object.entries(dadosPorData).sort((a, b) => new Date(a[1].dataOriginal) - new Date(b[1].dataOriginal));
+            const labels = entradasOrdenadas.map(([dataFormatada]) => dataFormatada);
+            const ganhos = entradasOrdenadas.map(([, dados]) => dados.ganhos);
+            const gastos = entradasOrdenadas.map(([, dados]) => dados.gastos);
+            
+            if (chartEvolucao) chartEvolucao.destroy();
+            
+            chartEvolucao = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels,
+                    datasets: [
+                        { label: 'Ganhos', data: ganhos, borderColor: '#10b981', backgroundColor: 'rgba(16, 185, 129, 0.1)', tension: 0.4, fill: true },
+                        { label: 'Gastos', data: gastos, borderColor: '#ef4444', backgroundColor: 'rgba(239, 68, 68, 0.1)', tension: 0.4, fill: true }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: { intersect: false, mode: 'index' },
+                    plugins: {
+                        legend: { labels: { color: '#94a3b8', font: { size: 12 } } },
+                        tooltip: { callbacks: { title: (ctx) => 'Data: ' + ctx[0].label } }
+                    },
+                    scales: {
+                        x: { grid: { color: 'rgba(255, 255, 255, 0.1)' }, ticks: { color: '#94a3b8', maxRotation: 45, minRotation: 45 } },
+                        y: { grid: { color: 'rgba(255, 255, 255, 0.1)' }, ticks: { color: '#94a3b8', callback: (v) => 'R$ ' + v.toFixed(0) } }
+                    }
+                }
+            });
+        }
+
+        // FUNÇÕES DE FORMATAÇÃO
+        function formatarMoeda(valor) {
+            return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(valor);
+        }
+
+        // Formata YYYY-MM-DD para DD/MM/AAAA
+        function formatarData(dataStr) {
+            const [ano, mes, dia] = dataStr.split('-');
+            return `${dia}/${mes}/${ano}`;
+        }
+
+        function mostrarNotificacao(mensagem, tipo) {
+            const div = document.createElement('div');
+            div.className = `fixed top-4 right-4 p-4 rounded-xl text-white font-medium z-50 slide-in ${tipo === 'success' ? 'bg-emerald-600' : 'bg-blue-600'}`;
+            div.innerHTML = `<div class="flex items-center gap-2"><i class="fas ${tipo === 'success' ? 'fa-check-circle' : 'fa-info-circle'}"></i>${mensagem}</div>`;
+            document.body.appendChild(div);
+            setTimeout(() => {
+                div.style.opacity = '0';
+                div.style.transform = 'translateY(-20px)';
+                setTimeout(() => div.remove(), 300);
+            }, 3000);
+        }
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                if (document.getElementById('datePickerModal').style.display === 'flex') {
+                    fecharDatePicker();
+                } else {
+                    fecharModal();
+                }
+            }
+            if (e.ctrlKey && e.key === 'n') {
+                e.preventDefault();
+                abrirModal();
+            }
+        });
+    </script>
+</body>
+</html>
